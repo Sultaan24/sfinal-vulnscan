@@ -62,7 +62,7 @@ export default function App() {
       }
 
       const response = await fetch(
-        "http://127.0.0.1:8000/scan",
+        "https://loglens-api-57cj.onrender.com",
         {
           method: "POST",
           headers: {
