@@ -1,0 +1,123 @@
+from urllib.parse import urlparse
+
+from app.scanner.headers import check_headers
+from app.scanner.ssl_check import check_ssl
+from app.scanner.tech_detect import detect_technology
+from app.scanner.remediation import REMEDIATION_TIPS
+
+
+def run_scan(url):
+
+    # AUTO HTTPS
+
+    if not url.startswith("http"):
+        url = "https://" + url
+
+    parsed = urlparse(url)
+
+    hostname = parsed.netloc
+
+    # RUN MODULES
+
+    header_data = check_headers(url)
+
+    ssl_data = check_ssl(hostname)
+
+    tech_data = detect_technology(url)
+
+    # SCORE
+
+    final_score = 50
+
+    final_score += header_data.get("score", 0)
+
+    final_score = max(0, min(100, final_score))
+
+    # RESULTS
+
+    results = []
+
+    remediation = []
+
+    # MISSING HEADERS
+
+    if "missing_headers" in header_data:
+
+        for item in header_data["missing_headers"]:
+
+            results.append(
+                f"Missing Header: {item}"
+            )
+
+            if item in REMEDIATION_TIPS:
+
+                remediation.append({
+
+                    "issue": item,
+
+                    "fix": REMEDIATION_TIPS[item]
+                })
+
+    # PRESENT HEADERS
+
+    if "present_headers" in header_data:
+
+        for item in header_data["present_headers"]:
+
+            results.append(
+                f"Protected: {item}"
+            )
+
+    # SSL
+
+    if ssl_data.get("status") == "Valid SSL":
+
+        results.append(
+            "SSL Certificate Valid"
+        )
+
+    else:
+
+        results.append(
+            "SSL Certificate Invalid"
+        )
+
+        remediation.append({
+
+            "issue": "Invalid SSL",
+
+            "fix": REMEDIATION_TIPS["Invalid SSL"]
+        })
+
+    # TECHNOLOGY WARNINGS
+
+    for tech in tech_data.get(
+        "technologies",
+        []
+    ):
+
+        if tech in REMEDIATION_TIPS:
+
+            remediation.append({
+
+                "issue": tech,
+
+                "fix": REMEDIATION_TIPS[tech]
+            })
+
+    return {
+
+        "target": url,
+
+        "score": final_score,
+
+        "headers": header_data,
+
+        "ssl": ssl_data,
+
+        "technology": tech_data,
+
+        "results": results,
+
+        "remediation": remediation
+    }
