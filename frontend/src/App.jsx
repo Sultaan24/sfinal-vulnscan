@@ -62,7 +62,7 @@ export default function App() {
       }
 
       const response = await fetch(
-        "https://loglens-api-57cj.onrender.com",
+        "https://vulnscan-backend-g5ne.onrender.com",
         {
           method: "POST",
           headers: {
